@@ -57,9 +57,9 @@ def inspect_media(url: str) -> dict[str, Any]:
     except yt_dlp.utils.DownloadError as exc:
         if is_itv_url(url) and "unsupported url" in str(exc).lower():
             raise ValueError(
-                "ITVX URL detected, but yt-dlp did not recognise this programme page. "
-                "Update the app and try again; some ITVX programmes may also be unavailable "
-                "outside the UK or use protected streams."
+                "ITVX URL detected. The ITVX extractor bundled with yt-dlp is currently marked "
+                "as non-working upstream, so this is not an app update or URL-format issue. "
+                "ITVX availability is also restricted to the UK, and some streams are protected."
             ) from exc
         raise
 
@@ -142,9 +142,9 @@ def download_media(
     except yt_dlp.utils.DownloadError as exc:
         if is_itv_url(url) and "unsupported url" in str(exc).lower():
             raise ValueError(
-                "ITVX URL detected, but yt-dlp did not recognise this programme page. "
-                "Update the app and try again; some ITVX programmes may also be unavailable "
-                "outside the UK or use protected streams."
+                "ITVX URL detected. The ITVX extractor bundled with yt-dlp is currently marked "
+                "as non-working upstream, so this is not an app update or URL-format issue. "
+                "ITVX availability is also restricted to the UK, and some streams are protected."
             ) from exc
         raise
         # yt-dlp may merge separate streams or convert audio, changing the final path.
