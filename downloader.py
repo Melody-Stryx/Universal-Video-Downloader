@@ -120,8 +120,9 @@ def download_media(
 
     with yt_dlp.YoutubeDL(options) as ydl:
         result = ydl.extract_info(url, download=True)
-        filename = ydl.prepare_filename(result)
-        if audio_only:
+        # yt-dlp may merge separate streams or convert audio, changing the final path.
+        filename = result.get("filepath") or ydl.prepare_filename(result)
+        if audio_only and not result.get("filepath"):
             filename = str(Path(filename).with_suffix(".mp3"))
     return filename
 
