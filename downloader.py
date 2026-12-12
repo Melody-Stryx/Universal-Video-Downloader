@@ -1,0 +1,146 @@
+from __future__ import annotations
+
+from pathlib import Path
+from urllib.parse import urlparse
+from typing import Any, Callable
+
+import imageio_ffmpeg
+import yt_dlp
+
+
+FORMAT_CHOICES = {
+    "Best available": "bestvideo*+bestaudio/best",
+    "Up to 2160p (4K)": "bestvideo[height<=2160]+bestaudio/best[height<=2160]/best",
+    "Up to 1080p": "bestvideo[height<=1080]+bestaudio/best[height<=1080]/best",
+    "Up to 720p": "bestvideo[height<=720]+bestaudio/best[height<=720]/best",
+    "Audio only (MP3)": "bestaudio/best",
+}
+
+
+def validate_url(url: str) -> str:
+    value = url.strip()
+    parsed = urlparse(value)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        raise ValueError("Enter a complete HTTP or HTTPS URL.")
+    if parsed.username or parsed.password:
+        raise ValueError("URLs containing embedded usernames or passwords are not accepted.")
+    return value
+
+
+def _base_options() -> dict[str, Any]:
+    return {
+        "quiet": True,
+        "no_warnings": True,
+        "noplaylist": True,
+        "ffmpeg_location": imageio_ffmpeg.get_ffmpeg_exe(),
+        "socket_timeout": 20,
+        "retries": 3,
+        "fragment_retries": 3,
+    }
+
+
+def inspect_media(url: str) -> dict[str, Any]:
+    url = validate_url(url)
+    options = _base_options() | {"skip_download": True}
+    with yt_dlp.YoutubeDL(options) as ydl:
+        info = ydl.extract_info(url, download=False)
+
+    formats = []
+    for item in info.get("formats") or []:
+        if not item.get("url"):
+            continue
+        formats.append({
+            "format_id": item.get("format_id", "?"),
+            "ext": item.get("ext", "?"),
+            "resolution": item.get("resolution") or (
+                f"{item.get('width')}x{item.get('height')}"
+                if item.get("width") and item.get("height") else "audio/unknown"
+            ),
+            "filesize": item.get("filesize") or item.get("filesize_approx"),
+            "vcodec": item.get("vcodec"),
+            "acodec": item.get("acodec"),
+        })
+
+    duration = info.get("duration")
+    return {
+        "title": info.get("title") or "Untitled media",
+        "extractor": info.get("extractor_key") or info.get("extractor") or "Unknown source",
+        "uploader": info.get("uploader") or info.get("channel") or "",
+        "duration": duration,
+        "duration_text": _format_duration(duration),
+        "webpage_url": info.get("webpage_url") or url,
+        "formats": formats,
+        "is_live": bool(info.get("is_live")),
+    }
+
+
+def download_media(
+    url: str,
+    destination: str,
+    format_label: str,
+    progress_callback: Callable[[dict[str, Any]], None],
+) -> str:
+    url = validate_url(url)
+    if format_label not in FORMAT_CHOICES:
+        raise ValueError("The selected format is not recognised.")
+
+    output_dir = Path(destination).expanduser().resolve()
+    output_dir.mkdir(parents=True, exist_ok=True)
+    audio_only = format_label == "Audio only (MP3)"
+
+    def on_progress(data: dict[str, Any]) -> None:
+        status = data.get("status")
+        if status == "downloading":
+            total = data.get("total_bytes") or data.get("total_bytes_estimate")
+            downloaded = data.get("downloaded_bytes", 0)
+            percent = int(downloaded * 100 / total) if total else 0
+            progress_callback({
+                "status": "downloading",
+                "percent": max(0, min(percent, 100)),
+                "speed": data.get("speed"),
+                "eta": data.get("eta"),
+                "filename": data.get("filename", ""),
+            })
+        elif status == "finished":
+            progress_callback({"status": "processing", "percent": 100, "filename": data.get("filename", "")})
+
+    options = _base_options() | {
+        "format": FORMAT_CHOICES[format_label],
+        "outtmpl": str(output_dir / "%(title).200B [%(id)s].%(ext)s"),
+        "progress_hooks": [on_progress],
+        "continuedl": True,
+        "overwrites": False,
+    }
+    if audio_only:
+        options["postprocessors"] = [{
+            "key": "FFmpegExtractAudio",
+            "preferredcodec": "mp3",
+            "preferredquality": "192",
+        }]
+
+    with yt_dlp.YoutubeDL(options) as ydl:
+        result = ydl.extract_info(url, download=True)
+        filename = ydl.prepare_filename(result)
+        if audio_only:
+            filename = str(Path(filename).with_suffix(".mp3"))
+    return filename
+
+
+def _format_duration(seconds: int | float | None) -> str:
+    if seconds is None:
+        return "Unknown duration"
+    seconds = int(seconds)
+    hours, remainder = divmod(seconds, 3600)
+    minutes, secs = divmod(remainder, 60)
+    return f"{hours}:{minutes:02d}:{secs:02d}" if hours else f"{minutes}:{secs:02d}"
+
+
+def format_size(size: int | float | None) -> str:
+    if not size:
+        return "Unknown size"
+    value = float(size)
+    for unit in ("B", "KB", "MB", "GB"):
+        if value < 1024 or unit == "GB":
+            return f"{value:.1f} {unit}"
+        value /= 1024
+    return "Unknown size"
