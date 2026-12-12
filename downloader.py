@@ -3,6 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 from urllib.parse import urlparse
 from typing import Any, Callable
+import threading
+import time
 
 import imageio_ffmpeg
 import yt_dlp
@@ -186,11 +188,78 @@ def download_media(
         if is_mega_folder_url(url):
             if format_label != MEGA_FOLDER_FORMAT_LABEL:
                 raise ValueError("MEGA folders are downloaded in their original file formats.")
-            progress_callback({"status": "downloading", "percent": 0, "speed": None, "eta": None, "filename": "Downloading MEGA folder contents…"})
             with MegaClient() as client:
-                results = client.download_folder(url, str(output_dir))
+                folder = client.get_folder_info(url)
+                nodes = list(folder.nodes)
+                files = [node for node in nodes if node.is_file]
+                total_bytes = sum(int(getattr(node, "size", 0) or 0) for node in files)
+                total_files = len(files)
+
+                def directory_bytes() -> int:
+                    total = 0
+                    try:
+                        for path in output_dir.rglob("*"):
+                            if path.is_file():
+                                try:
+                                    total += path.stat().st_size
+                                except OSError:
+                                    pass
+                    except OSError:
+                        pass
+                    return total
+
+                stop_monitor = threading.Event()
+                initial_bytes = directory_bytes()
+
+                def monitor_folder_progress() -> None:
+                    previous_bytes = directory_bytes()
+                    previous_time = time.monotonic()
+                    while not stop_monitor.wait(1.0):
+                        current_bytes = directory_bytes()
+                        current_time = time.monotonic()
+                        elapsed = max(current_time - previous_time, 0.001)
+                        speed = max(0.0, (current_bytes - previous_bytes) / elapsed)
+                        percent = int(min(100, current_bytes * 100 / total_bytes)) if total_bytes else 0
+                        eta = max(0, (total_bytes - current_bytes) / speed) if speed > 0 and total_bytes else None
+                        progress_callback({
+                            "status": "downloading",
+                            "percent": percent,
+                            "speed": speed or None,
+                            "eta": eta,
+                            "filename": "Downloading MEGA folder contents…",
+                            "downloaded_bytes": current_bytes,
+                            "total_bytes": total_bytes,
+                            "file_count": total_files,
+                        })
+                        previous_bytes = current_bytes
+                        previous_time = current_time
+
+                monitor = threading.Thread(target=monitor_folder_progress, name="MegaFolderProgress", daemon=True)
+                progress_callback({
+                    "status": "downloading",
+                    "percent": int(min(100, initial_bytes * 100 / total_bytes)) if total_bytes else 0,
+                    "speed": None,
+                    "eta": None,
+                    "filename": "Downloading MEGA folder contents…",
+                    "downloaded_bytes": initial_bytes,
+                    "total_bytes": total_bytes,
+                    "file_count": total_files,
+                })
+                monitor.start()
+                try:
+                    results = client.download_folder(url, str(output_dir))
+                finally:
+                    stop_monitor.set()
+                    monitor.join(timeout=2)
+
             paths = [str(item.path) for item in results]
-            progress_callback({"status": "processing", "percent": 100, "filename": f"{len(paths)} files saved"})
+            progress_callback({
+                "status": "processing",
+                "percent": 100,
+                "filename": f"{len(paths)} files saved",
+                "speed": None,
+                "eta": 0,
+            })
             return f"{len(paths)} files saved to: {output_dir}"
 
         if format_label != MEGA_FORMAT_LABEL:
