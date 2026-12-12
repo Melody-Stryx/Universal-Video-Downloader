@@ -216,6 +216,7 @@ class MainWindow(QMainWindow):
             self._log("The source did not expose a list of downloadable formats. A download may still be possible.")
 
     def _worker_failed(self, message: str) -> None:
+        self.progress.setRange(0, 100)
         self.media_title.setText("Unable to process this URL")
         self.media_meta.setText("Check the URL and source availability, then try again.")
         self.status_label.setText("Operation failed")
@@ -244,6 +245,15 @@ class MainWindow(QMainWindow):
 
     def _download_progress(self, data: dict) -> None:
         if data.get("status") == "downloading":
+            filename = data.get("filename", "")
+            if filename.startswith("Downloading MEGA folder"):
+                # mega-public-client's folder API does not expose aggregate progress.
+                # Use an indeterminate bar rather than falsely showing 0%.
+                self.progress.setRange(0, 0)
+                self.status_label.setText("Downloading MEGA folder contents… This may take a while.")
+                self._log("MEGA folder download started. Progress will complete when the folder download finishes.")
+                return
+            self.progress.setRange(0, 100)
             self.progress.setValue(data.get("percent", 0))
             speed = data.get("speed")
             eta = data.get("eta")
@@ -255,9 +265,11 @@ class MainWindow(QMainWindow):
             suffix = " · ".join(details)
             self.status_label.setText(f"Downloading {data.get('percent', 0)}%" + (f" · {suffix}" if suffix else ""))
         else:
+            self.progress.setRange(0, 100)
             self.status_label.setText("Download complete; processing media…")
 
     def _download_succeeded(self, filename: str) -> None:
+        self.progress.setRange(0, 100)
         self.progress.setValue(100)
         self.status_label.setText("Download finished")
         self._log(f"Saved: {filename}")
