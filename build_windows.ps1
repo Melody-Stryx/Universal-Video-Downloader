@@ -1,10 +1,24 @@
 $ErrorActionPreference = "Stop"
 
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-python -m pip install --upgrade pyinstaller
+# mega-public-client 0.1.1 only declares tested Python classifiers through 3.13.
+# Build with 3.13 instead of silently using a newer system Python.
+$PythonLauncher = Get-Command py -ErrorAction SilentlyContinue
+if (-not $PythonLauncher) {
+    throw "Python Launcher (py.exe) is required. Install Python 3.13 x64 and enable the Python Launcher."
+}
+& py -3.13 -c "import sys; print('Build Python:', sys.version)"
+if ($LASTEXITCODE -ne 0) {
+    throw "Python 3.13 was not found. Install Python 3.13 x64, then rerun this script."
+}
 
-python -m PyInstaller `
+& py -3.13 -m pip install --upgrade pip
+if ($LASTEXITCODE -ne 0) { throw "pip upgrade failed." }
+& py -3.13 -m pip install -r requirements.txt
+if ($LASTEXITCODE -ne 0) { throw "Dependency installation failed." }
+& py -3.13 -m pip install --upgrade pyinstaller
+if ($LASTEXITCODE -ne 0) { throw "PyInstaller installation failed." }
+
+py -3.13 -m PyInstaller `
     --noconfirm `
     --clean `
     --onefile `
@@ -21,7 +35,7 @@ if ($LASTEXITCODE -ne 0) {
 
 # Build a second executable with a visible console so startup tracebacks
 # remain visible when launched from an existing PowerShell window.
-python -m PyInstaller `
+py -3.13 -m PyInstaller `
     --noconfirm `
     --clean `
     --onefile `
