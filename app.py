@@ -261,7 +261,7 @@ class MainWindow(QMainWindow):
         self.progress.setValue(100)
         self.status_label.setText("Download finished")
         self._log(f"Saved: {filename}")
-        QMessageBox.information(self, "Download complete", f"Your file has been saved.\n\n{filename}")
+        QMessageBox.information(self, "Download complete", f"Your download has finished.\n\n{filename}")
 
 
 def main() -> int:
