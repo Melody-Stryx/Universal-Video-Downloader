@@ -6,6 +6,10 @@ from typing import Any, Callable
 
 import imageio_ffmpeg
 import yt_dlp
+from mega_client import MegaClient
+
+
+MEGA_FORMAT_LABEL = "Original file (MEGA)"
 
 
 FORMAT_CHOICES = {
@@ -15,6 +19,15 @@ FORMAT_CHOICES = {
     "Up to 720p": "bestvideo[height<=720]+bestaudio/best[height<=720]/best",
     "Audio only (MP3)": "bestaudio/best",
 }
+
+
+def is_mega_url(url: str) -> bool:
+    """Return whether a URL is a public MEGA file or folder link."""
+    try:
+        host = (urlparse(url.strip()).hostname or "").lower().rstrip(".")
+    except ValueError:
+        return False
+    return host in {"mega.nz", "www.mega.nz", "mega.co.nz", "www.mega.co.nz"}
 
 
 def is_itv_url(url: str) -> bool:
@@ -64,7 +77,29 @@ def _base_options() -> dict[str, Any]:
 
 
 def inspect_media(url: str) -> dict[str, Any]:
-    url = normalize_source_url(validate_url(url))
+    url = validate_url(url)
+    if is_mega_url(url):
+        with MegaClient() as client:
+            info = client.get_file_info(url)
+        return {
+            "title": info.name or "MEGA file",
+            "extractor": "MEGA",
+            "uploader": "",
+            "duration": None,
+            "duration_text": "Not applicable",
+            "webpage_url": url,
+            "formats": [{
+                "format_id": "original",
+                "ext": Path(info.name or "").suffix.lstrip(".") or "original",
+                "resolution": "Original file",
+                "filesize": info.size,
+                "vcodec": None,
+                "acodec": None,
+            }],
+            "is_live": False,
+        }
+
+    url = normalize_source_url(url)
     options = _base_options() | {"skip_download": True}
     try:
         with yt_dlp.YoutubeDL(options) as ydl:
@@ -113,12 +148,32 @@ def download_media(
     format_label: str,
     progress_callback: Callable[[dict[str, Any]], None],
 ) -> str:
-    url = normalize_source_url(validate_url(url))
-    if format_label not in FORMAT_CHOICES:
-        raise ValueError("The selected format is not recognised.")
-
+    url = validate_url(url)
     output_dir = Path(destination).expanduser().resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
+
+    if is_mega_url(url):
+        if format_label != MEGA_FORMAT_LABEL:
+            raise ValueError("MEGA links are saved in their original file format.")
+
+        def on_mega_progress(done: int, total: int | None) -> None:
+            percent = int(done * 100 / total) if total else 0
+            progress_callback({
+                "status": "downloading",
+                "percent": max(0, min(percent, 100)),
+                "speed": None,
+                "eta": None,
+                "filename": "",
+            })
+
+        with MegaClient() as client:
+            result = client.download_file(url, str(output_dir), progress=on_mega_progress)
+        progress_callback({"status": "processing", "percent": 100, "filename": str(result.path)})
+        return str(result.path)
+
+    url = normalize_source_url(url)
+    if format_label not in FORMAT_CHOICES:
+        raise ValueError("The selected format is not recognised.")
     audio_only = format_label == "Audio only (MP3)"
 
     def on_progress(data: dict[str, Any]) -> None:
@@ -162,10 +217,11 @@ def download_media(
                 "ITVX availability is also restricted to the UK, and some streams are protected."
             ) from exc
         raise
-        # yt-dlp may merge separate streams or convert audio, changing the final path.
-        filename = result.get("filepath") or ydl.prepare_filename(result)
-        if audio_only and not result.get("filepath"):
-            filename = str(Path(filename).with_suffix(".mp3"))
+
+    # yt-dlp may merge separate streams or convert audio, changing the final path.
+    filename = result.get("filepath") or ydl.prepare_filename(result)
+    if audio_only and not result.get("filepath"):
+        filename = str(Path(filename).with_suffix(".mp3"))
     return filename
 
 
