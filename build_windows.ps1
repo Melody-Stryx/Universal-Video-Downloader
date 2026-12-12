@@ -44,12 +44,12 @@ setlocal
 cd /d "%~dp0"
 if not exist "..\log" mkdir "..\log"
 echo Starting Universal Video Downloader diagnostic build...
-echo Log: %CD%\..\log\crash.log
-"UniversalVideoDownloader-Debug.exe" 1>>"..\log\crash.log" 2>>&1
+echo Console output: %CD%\..\log\debug-console.log
+"UniversalVideoDownloader-Debug.exe" 1>>"..\log\debug-console.log" 2>>&1
 set "APP_EXIT=%ERRORLEVEL%"
 echo.
 echo Application exited with code %APP_EXIT%.
-echo Diagnostic output was appended to ..\log\crash.log
+echo Console output was appended to ..\log\debug-console.log
 pause
 exit /b %APP_EXIT%
 '@
