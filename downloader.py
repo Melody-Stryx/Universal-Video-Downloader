@@ -212,9 +212,9 @@ def download_media(
     except yt_dlp.utils.DownloadError as exc:
         if is_itv_url(url) and "unsupported url" in str(exc).lower():
             raise ValueError(
-                "ITVX URL detected. The ITVX extractor bundled with yt-dlp is currently marked "
-                "as non-working upstream, so this is not an app update or URL-format issue. "
-                "ITVX availability is also restricted to the UK, and some streams are protected."
+                "ITVX URL detected, but the ITV extractor could not retrieve this programme "
+                "using the legacy ITV page route. The programme may be region-restricted or "
+                "use a protected stream."
             ) from exc
         raise
 
