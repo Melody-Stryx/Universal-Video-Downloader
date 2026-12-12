@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from downloader import FORMAT_CHOICES, MEGA_FORMAT_LABEL, format_size, is_itv_url
+from downloader import FORMAT_CHOICES, MEGA_FORMAT_LABEL, MEGA_FOLDER_FORMAT_LABEL, format_size, is_itv_url
 from worker import DownloadWorker, InspectWorker
 
 
@@ -191,15 +191,28 @@ class MainWindow(QMainWindow):
         self.format_combo.clear()
         if info.get("extractor") == "MEGA":
             self.format_combo.addItem(MEGA_FORMAT_LABEL)
+        elif info.get("extractor") == "MEGA_FOLDER":
+            self.format_combo.addItem(MEGA_FOLDER_FORMAT_LABEL)
         else:
             self.format_combo.addItems(list(FORMAT_CHOICES))
         self.media_title.setText(info["title"])
-        uploader = f" · {info['uploader']}" if info.get("uploader") else ""
-        self.media_meta.setText(f"{info['extractor']}{uploader} · {info['duration_text']} · {len(info['formats'])} formats detected")
+        if info.get("extractor") == "MEGA_FOLDER":
+            self.media_meta.setText(
+                f"MEGA folder · {info['file_count']} files · {info['video_count']} recognised video files. "
+                "The folder download preserves its complete folder structure."
+            )
+        else:
+            uploader = f" · {info['uploader']}" if info.get("uploader") else ""
+            self.media_meta.setText(f"{info['extractor']}{uploader} · {info['duration_text']} · {len(info['formats'])} formats detected")
         self.status_label.setText("Ready to download")
         self.download_button.setEnabled(True)
         self._log(f"Inspected: {info['title']} ({info['extractor']})")
-        if not info["formats"]:
+        if info.get("extractor") == "MEGA_FOLDER":
+            self._log(
+                f"MEGA folder contains {info['file_count']} files, including "
+                f"{info['video_count']} recognised video files. Folder download includes all files."
+            )
+        elif not info["formats"]:
             self._log("The source did not expose a list of downloadable formats. A download may still be possible.")
 
     def _worker_failed(self, message: str) -> None:
