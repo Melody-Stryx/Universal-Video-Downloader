@@ -300,7 +300,19 @@ class MainWindow(QMainWindow):
                 eta = data.get("eta")
                 details = []
                 if speed:
-                    details.append(f"{format_size(speed)}/s")
+                    details.append(f"Current {format_size(speed)}/s")
+                speed_min = data.get("speed_min")
+                speed_max = data.get("speed_max")
+                speed_avg = data.get("speed_avg")
+                speed_stats = []
+                if speed_min is not None:
+                    speed_stats.append(f"Slowest {format_size(speed_min)}/s")
+                if speed_max is not None:
+                    speed_stats.append(f"Fastest {format_size(speed_max)}/s")
+                if speed_avg is not None:
+                    speed_stats.append(f"Average {format_size(speed_avg)}/s")
+                if speed_stats:
+                    details.extend(speed_stats)
                 if eta is not None:
                     seconds = max(0, int(eta))
                     minutes, remainder = divmod(seconds, 60)
