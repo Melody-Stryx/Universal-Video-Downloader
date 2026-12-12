@@ -217,6 +217,8 @@ class MainWindow(QMainWindow):
 
     def _worker_failed(self, message: str) -> None:
         self.progress.setRange(0, 100)
+        self.progress.setValue(0)
+        self.download_button.setText("Download")
         self.media_title.setText("Unable to process this URL")
         self.media_meta.setText("Check the URL and source availability, then try again.")
         self.status_label.setText("Operation failed")
@@ -231,8 +233,17 @@ class MainWindow(QMainWindow):
     def start_download(self) -> None:
         if not self.media_info:
             return
-        self.progress.setValue(0)
-        self.status_label.setText("Starting download…")
+        is_folder = self.media_info.get("extractor") == "MEGA_FOLDER"
+        if is_folder:
+            # Show visible activity immediately, before the worker contacts MEGA.
+            self.progress.setRange(0, 0)
+            self.status_label.setText("Connecting to MEGA folder…")
+            self._log("MEGA folder download requested. Connecting to MEGA…")
+        else:
+            self.progress.setRange(0, 100)
+            self.progress.setValue(0)
+            self.status_label.setText("Starting download…")
+        self.download_button.setText("Downloading…")
         self._set_busy(True)
         self.download_worker = DownloadWorker(
             self.url_input.text().strip(), self.destination, self.format_combo.currentText()
@@ -240,7 +251,7 @@ class MainWindow(QMainWindow):
         self.download_worker.progress.connect(self._download_progress)
         self.download_worker.succeeded.connect(self._download_succeeded)
         self.download_worker.failed.connect(self._worker_failed)
-        self.download_worker.finished.connect(lambda: self._set_busy(False))
+        self.download_worker.finished.connect(self._download_worker_finished)
         self.download_worker.start()
 
     def _download_progress(self, data: dict) -> None:
@@ -251,7 +262,6 @@ class MainWindow(QMainWindow):
                 # Use an indeterminate bar rather than falsely showing 0%.
                 self.progress.setRange(0, 0)
                 self.status_label.setText("Downloading MEGA folder contents… This may take a while.")
-                self._log("MEGA folder download started. Progress will complete when the folder download finishes.")
                 return
             self.progress.setRange(0, 100)
             self.progress.setValue(data.get("percent", 0))
@@ -267,6 +277,10 @@ class MainWindow(QMainWindow):
         else:
             self.progress.setRange(0, 100)
             self.status_label.setText("Download complete; processing media…")
+
+    def _download_worker_finished(self) -> None:
+        self._set_busy(False)
+        self.download_button.setText("Download")
 
     def _download_succeeded(self, filename: str) -> None:
         self.progress.setRange(0, 100)
