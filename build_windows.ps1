@@ -36,6 +36,26 @@ if ($LASTEXITCODE -ne 0) {
     throw "PyInstaller diagnostic build failed with exit code $LASTEXITCODE"
 }
 
+# Create a launcher that keeps the diagnostic console open and captures
+# both stdout and stderr, including failures before app.py can initialize logging.
+$debugLauncher = @'
+@echo off
+setlocal
+cd /d "%~dp0"
+if not exist "..\log" mkdir "..\log"
+echo Starting Universal Video Downloader diagnostic build...
+echo Log: %CD%\..\log\crash.log
+"UniversalVideoDownloader-Debug.exe" 1>>"..\log\crash.log" 2>>&1
+set "APP_EXIT=%ERRORLEVEL%"
+echo.
+echo Application exited with code %APP_EXIT%.
+echo Diagnostic output was appended to ..\log\crash.log
+pause
+exit /b %APP_EXIT%
+'@
+Set-Content -Path "dist\Run-Debug.bat" -Value $debugLauncher -Encoding ASCII
+
 Write-Host ""
 Write-Host "GUI build:        dist\UniversalVideoDownloader.exe"
 Write-Host "Diagnostic build: dist\UniversalVideoDownloader-Debug.exe"
+Write-Host "Debug launcher:   dist\Run-Debug.bat"
