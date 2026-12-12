@@ -12,6 +12,7 @@ python -m PyInstaller `
     --name "UniversalVideoDownloader" `
     --collect-all yt_dlp `
     --collect-all imageio_ffmpeg `
+    --collect-all mega_client `
     app.py
 
 if ($LASTEXITCODE -ne 0) {
