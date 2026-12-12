@@ -26,6 +26,21 @@ def is_itv_url(url: str) -> bool:
     return host == "itv.com" or host.endswith(".itv.com") or host == "itv.co.uk" or host.endswith(".itv.co.uk")
 
 
+def normalize_source_url(url: str) -> str:
+    """Translate current ITVX /watch links to the legacy path yt-dlp's ITV extractor matches."""
+    value = url.strip()
+    parsed = urlparse(value)
+    host = (parsed.hostname or "").lower().rstrip(".")
+    if host in {"itv.com", "www.itv.com"}:
+        parts = [part for part in parsed.path.split("/") if part]
+        # Current ITVX episode URLs: /watch/<programme-slug>/<programme-id>/<episode-id>
+        if len(parts) == 4 and parts[0].lower() == "watch":
+            slug, _programme_id, episode_id = parts[1:]
+            if slug and episode_id:
+                return parsed._replace(path=f"/hub/{slug}/{episode_id}").geturl()
+    return value
+
+
 def validate_url(url: str) -> str:
     value = url.strip()
     parsed = urlparse(value)
@@ -49,7 +64,7 @@ def _base_options() -> dict[str, Any]:
 
 
 def inspect_media(url: str) -> dict[str, Any]:
-    url = validate_url(url)
+    url = normalize_source_url(validate_url(url))
     options = _base_options() | {"skip_download": True}
     try:
         with yt_dlp.YoutubeDL(options) as ydl:
@@ -57,9 +72,9 @@ def inspect_media(url: str) -> dict[str, Any]:
     except yt_dlp.utils.DownloadError as exc:
         if is_itv_url(url) and "unsupported url" in str(exc).lower():
             raise ValueError(
-                "ITVX URL detected. The ITVX extractor bundled with yt-dlp is currently marked "
-                "as non-working upstream, so this is not an app update or URL-format issue. "
-                "ITVX availability is also restricted to the UK, and some streams are protected."
+                "ITVX URL detected, but the ITV extractor could not retrieve this programme using "
+                "the legacy ITV page route. The programme may be region-restricted or "
+                "use a protected stream."
             ) from exc
         raise
 
@@ -98,7 +113,7 @@ def download_media(
     format_label: str,
     progress_callback: Callable[[dict[str, Any]], None],
 ) -> str:
-    url = validate_url(url)
+    url = normalize_source_url(validate_url(url))
     if format_label not in FORMAT_CHOICES:
         raise ValueError("The selected format is not recognised.")
 
