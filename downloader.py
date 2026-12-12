@@ -222,8 +222,7 @@ def download_media(
                         elapsed = max(current_time - previous_time, 0.001)
                         transferred = max(0, current_bytes - initial_bytes)
                         interval_speed = max(0.0, (current_bytes - previous_bytes) / elapsed)
-                        if interval_speed > 0:
-                            speed_samples.append(interval_speed)
+                        speed_samples.append(interval_speed)
                         total_elapsed = max(current_time - transfer_started, 0.001)
                         average_speed = transferred / total_elapsed
                         percent = int(min(100, transferred * 100 / total_bytes)) if total_bytes else 0
