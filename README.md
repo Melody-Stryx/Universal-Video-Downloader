@@ -26,6 +26,16 @@ pip install -r requirements.txt
 python app.py
 ```
 
+## Build a Windows executable
+
+Run this from PowerShell in the repository directory:
+
+```powershell
+.\build_windows.ps1
+```
+
+The packaged application will be created under `dist\UniversalVideoDownloader\`.
+
 ## Notes
 
 - Downloads are saved locally; URLs and media are not uploaded to a project server.
@@ -36,8 +46,9 @@ python app.py
 ## Project structure
 
 ```text
-app.py          Desktop interface
-worker.py       Background inspection and download workers
-downloader.py   yt-dlp integration and format handling
+app.py             Desktop interface
+worker.py          Background inspection and download workers
+downloader.py      yt-dlp integration and format handling
+build_windows.ps1  Windows executable build script
 requirements.txt
 ```
