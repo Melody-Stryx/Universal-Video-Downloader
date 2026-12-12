@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from downloader import FORMAT_CHOICES, format_size
+from downloader import FORMAT_CHOICES, format_size, is_itv_url
 from worker import DownloadWorker, InspectWorker
 
 
@@ -174,7 +174,10 @@ class MainWindow(QMainWindow):
         self.media_info = None
         self.download_button.setEnabled(False)
         self.media_title.setText("Inspecting…")
-        self.media_meta.setText("Contacting the source and reading available media information.")
+        self.media_meta.setText(
+            "ITVX URL detected. Checking programme availability…" if is_itv_url(url)
+            else "Contacting the source and reading available media information."
+        )
         self.status_label.setText("Inspecting URL…")
         self._set_busy(True)
         self.inspect_worker = InspectWorker(url)
