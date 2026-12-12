@@ -26,7 +26,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-## Build a Windows executable
+## Build a single Windows executable
 
 Run this from PowerShell in the repository directory:
 
@@ -34,7 +34,13 @@ Run this from PowerShell in the repository directory:
 .\build_windows.ps1
 ```
 
-The packaged application will be created under `dist\UniversalVideoDownloader\`.
+The standalone executable will be created at:
+
+```
+dist\UniversalVideoDownloader.exe
+```
+
+The executable bundles the Python runtime and application dependencies. It does not require Python to be installed on the target PC.
 
 ## Notes
 
