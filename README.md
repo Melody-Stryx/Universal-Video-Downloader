@@ -1,10 +1,10 @@
 # Universal Video Downloader
 
-A local Windows desktop application for inspecting and downloading media from URLs supported by [yt-dlp](https://github.com/yt-dlp/yt-dlp), with FFmpeg-backed merging and conversion.
+A local Windows desktop application for inspecting and downloading media from URLs supported by [yt-dlp](https://github.com/yt-dlp/yt-dlp), plus public MEGA file links through a dedicated MEGA client. FFmpeg handles media merging and conversion.
 
 ## Current status
 
-The first implementation provides URL inspection, format selection, download progress, and a local download destination. Website support depends on yt-dlp extractors and the source site's current implementation; no downloader can guarantee support for every URL.
+The application provides URL inspection, format selection, download progress, and a local download destination. Public MEGA file links are downloaded in their original format; MEGA folders are not yet supported. Website support depends on yt-dlp extractors and the source site's current implementation; no downloader can guarantee support for every URL.
 
 DRM-protected services such as Netflix are not supported. The application does not attempt to bypass DRM, paywalls, access controls, or authentication restrictions. Use it only for media you own or are authorised to download, and respect each service's terms.
 
