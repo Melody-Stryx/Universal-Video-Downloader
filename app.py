@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import faulthandler
+import logging
 import sys
 from pathlib import Path
 
-from platformdirs import user_downloads_dir
+from platformdirs import user_downloads_dir, user_log_dir
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
@@ -26,6 +28,29 @@ from PySide6.QtWidgets import (
 
 from downloader import FORMAT_CHOICES, MEGA_FORMAT_LABEL, MEGA_FOLDER_FORMAT_LABEL, format_size, is_itv_url
 from worker import DownloadWorker, InspectWorker
+
+
+LOG_DIR = Path(user_log_dir("Universal Video Downloader", appauthor=False))
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+LOG_FILE = LOG_DIR / "crash.log"
+
+logging.basicConfig(
+    filename=str(LOG_FILE),
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(threadName)s: %(message)s",
+    encoding="utf-8",
+)
+_CRASH_STREAM = LOG_FILE.open("a", encoding="utf-8")
+faulthandler.enable(file=_CRASH_STREAM, all_threads=True)
+logging.info("Application starting")
+
+
+def _handle_unhandled_exception(exc_type, exc_value, exc_traceback) -> None:
+    logging.critical("Unhandled application exception", exc_info=(exc_type, exc_value, exc_traceback))
+    sys.__excepthook__(exc_type, exc_value, exc_traceback)
+
+
+sys.excepthook = _handle_unhandled_exception
 
 
 APP_STYLE = """
@@ -140,6 +165,7 @@ class MainWindow(QMainWindow):
         self.log.setMaximumHeight(105)
         self.log.setPlaceholderText("Activity and errors will appear here.")
         layout.addWidget(self.log)
+        self._log(f"Diagnostic log: {LOG_FILE}")
         footer = QLabel("Downloads are processed on this PC. DRM-protected streams are not supported.")
         footer.setObjectName("muted")
         footer.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -216,6 +242,7 @@ class MainWindow(QMainWindow):
             self._log("The source did not expose a list of downloadable formats. A download may still be possible.")
 
     def _worker_failed(self, message: str) -> None:
+        logging.error("Background operation failed: %s", message)
         self.progress.setRange(0, 100)
         self.progress.setValue(0)
         self.download_button.setText("Download")
@@ -291,8 +318,12 @@ class MainWindow(QMainWindow):
 
 
 def main() -> int:
-    app = QApplication(sys.argv)
-    app.setApplicationName("Universal Video Downloader")
+    try:
+        app = QApplication(sys.argv)
+        app.setApplicationName("Universal Video Downloader")
+    except Exception:
+        logging.exception("Failed while creating the application")
+        raise
     app.setStyleSheet(APP_STYLE)
     window = MainWindow()
     window.show()
