@@ -294,10 +294,29 @@ class MainWindow(QMainWindow):
         if data.get("status") == "downloading":
             filename = data.get("filename", "")
             if filename.startswith("Downloading MEGA folder"):
-                # mega-public-client's folder API does not expose aggregate progress.
-                # Use an indeterminate bar rather than falsely showing 0%.
-                self.progress.setRange(0, 0)
-                self.status_label.setText("Downloading MEGA folder contents… This may take a while.")
+                self.progress.setRange(0, 100)
+                self.progress.setValue(data.get("percent", 0))
+                speed = data.get("speed")
+                eta = data.get("eta")
+                details = []
+                if speed:
+                    details.append(f"{format_size(speed)}/s")
+                if eta is not None:
+                    seconds = max(0, int(eta))
+                    minutes, remainder = divmod(seconds, 60)
+                    hours, minutes = divmod(minutes, 60)
+                    eta_text = f"{hours}h {minutes}m" if hours else (f"{minutes}m {remainder}s" if minutes else f"{remainder}s")
+                    details.append(f"ETA {eta_text}")
+                detail_text = " · ".join(details)
+                total_bytes = data.get("total_bytes")
+                downloaded_bytes = data.get("downloaded_bytes")
+                size_text = ""
+                if total_bytes:
+                    size_text = f" · {format_size(downloaded_bytes or 0)} / {format_size(total_bytes)}"
+                self.status_label.setText(
+                    f"Downloading MEGA folder {data.get('percent', 0)}%{size_text}"
+                    + (f" · {detail_text}" if detail_text else "")
+                )
                 return
             self.progress.setRange(0, 100)
             self.progress.setValue(data.get("percent", 0))
