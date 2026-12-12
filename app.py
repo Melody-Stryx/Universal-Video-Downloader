@@ -5,7 +5,7 @@ import logging
 import sys
 from pathlib import Path
 
-from platformdirs import user_downloads_dir, user_log_dir
+from platformdirs import user_downloads_dir
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
@@ -30,7 +30,16 @@ from downloader import FORMAT_CHOICES, MEGA_FORMAT_LABEL, MEGA_FOLDER_FORMAT_LAB
 from worker import DownloadWorker, InspectWorker
 
 
-LOG_DIR = Path(user_log_dir("Universal Video Downloader", appauthor=False))
+# Keep diagnostics beside the extracted project so they are easy to find.
+# In a PyInstaller build, the executable lives in the project's dist folder.
+if getattr(sys, "frozen", False):
+    PROJECT_DIR = Path(sys.executable).resolve().parent
+    if PROJECT_DIR.name.lower() == "dist":
+        PROJECT_DIR = PROJECT_DIR.parent
+else:
+    PROJECT_DIR = Path(__file__).resolve().parent
+
+LOG_DIR = PROJECT_DIR / "log"
 LOG_DIR.mkdir(parents=True, exist_ok=True)
 LOG_FILE = LOG_DIR / "crash.log"
 
