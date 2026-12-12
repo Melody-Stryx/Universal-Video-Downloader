@@ -11,7 +11,7 @@ DRM-protected services such as Netflix are not supported. The application does n
 ## Requirements
 
 - Windows 10/11 (64-bit)
-- Python 3.11 or newer
+- Python 3.13 x64 for building from source (the bundled executable does not require Python on the target PC)
 - Internet connection
 
 FFmpeg is supplied through the `imageio-ffmpeg` Python package, so a separate system installation is not normally required.
@@ -19,7 +19,7 @@ FFmpeg is supplied through the `imageio-ffmpeg` Python package, so a separate sy
 ## Run from source
 
 ```powershell
-py -3.11 -m venv .venv
+py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
