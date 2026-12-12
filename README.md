@@ -40,6 +40,10 @@ The standalone executable will be created at:
 dist\UniversalVideoDownloader.exe
 ```
 
+If the app fails to start or a download crashes, run `dist\Run-Debug.bat`.
+It keeps the diagnostic console open and captures output in `log\crash.log`
+beside the project folder. Send that file when reporting a failure.
+
 The executable bundles the Python runtime and application dependencies. It does not require Python to be installed on the target PC.
 
 ## Notes
