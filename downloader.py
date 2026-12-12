@@ -17,6 +17,15 @@ FORMAT_CHOICES = {
 }
 
 
+def is_itv_url(url: str) -> bool:
+    """Return whether a URL belongs to ITV/ITVX."""
+    try:
+        host = (urlparse(url.strip()).hostname or "").lower().rstrip(".")
+    except ValueError:
+        return False
+    return host == "itv.com" or host.endswith(".itv.com") or host == "itv.co.uk" or host.endswith(".itv.co.uk")
+
+
 def validate_url(url: str) -> str:
     value = url.strip()
     parsed = urlparse(value)
@@ -42,8 +51,17 @@ def _base_options() -> dict[str, Any]:
 def inspect_media(url: str) -> dict[str, Any]:
     url = validate_url(url)
     options = _base_options() | {"skip_download": True}
-    with yt_dlp.YoutubeDL(options) as ydl:
-        info = ydl.extract_info(url, download=False)
+    try:
+        with yt_dlp.YoutubeDL(options) as ydl:
+            info = ydl.extract_info(url, download=False)
+    except yt_dlp.utils.DownloadError as exc:
+        if is_itv_url(url) and "unsupported url" in str(exc).lower():
+            raise ValueError(
+                "ITVX URL detected, but yt-dlp did not recognise this programme page. "
+                "Update the app and try again; some ITVX programmes may also be unavailable "
+                "outside the UK or use protected streams."
+            ) from exc
+        raise
 
     formats = []
     for item in info.get("formats") or []:
@@ -118,8 +136,17 @@ def download_media(
             "preferredquality": "192",
         }]
 
-    with yt_dlp.YoutubeDL(options) as ydl:
-        result = ydl.extract_info(url, download=True)
+    try:
+        with yt_dlp.YoutubeDL(options) as ydl:
+            result = ydl.extract_info(url, download=True)
+    except yt_dlp.utils.DownloadError as exc:
+        if is_itv_url(url) and "unsupported url" in str(exc).lower():
+            raise ValueError(
+                "ITVX URL detected, but yt-dlp did not recognise this programme page. "
+                "Update the app and try again; some ITVX programmes may also be unavailable "
+                "outside the UK or use protected streams."
+            ) from exc
+        raise
         # yt-dlp may merge separate streams or convert audio, changing the final path.
         filename = result.get("filepath") or ydl.prepare_filename(result)
         if audio_only and not result.get("filepath"):
