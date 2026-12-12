@@ -210,6 +210,8 @@ def download_media(
 
                 stop_monitor = threading.Event()
                 initial_bytes = directory_bytes()
+                transfer_started = time.monotonic()
+                speed_samples: list[float] = []
 
                 def monitor_folder_progress() -> None:
                     previous_bytes = directory_bytes()
@@ -218,16 +220,24 @@ def download_media(
                         current_bytes = directory_bytes()
                         current_time = time.monotonic()
                         elapsed = max(current_time - previous_time, 0.001)
-                        speed = max(0.0, (current_bytes - previous_bytes) / elapsed)
-                        percent = int(min(100, current_bytes * 100 / total_bytes)) if total_bytes else 0
-                        eta = max(0, (total_bytes - current_bytes) / speed) if speed > 0 and total_bytes else None
+                        transferred = max(0, current_bytes - initial_bytes)
+                        interval_speed = max(0.0, (current_bytes - previous_bytes) / elapsed)
+                        if interval_speed > 0:
+                            speed_samples.append(interval_speed)
+                        total_elapsed = max(current_time - transfer_started, 0.001)
+                        average_speed = transferred / total_elapsed
+                        percent = int(min(100, transferred * 100 / total_bytes)) if total_bytes else 0
+                        eta = max(0, (total_bytes - transferred) / average_speed) if average_speed > 0 and total_bytes else None
                         progress_callback({
                             "status": "downloading",
                             "percent": percent,
-                            "speed": speed or None,
+                            "speed": interval_speed or None,
+                            "speed_min": min(speed_samples) if speed_samples else None,
+                            "speed_max": max(speed_samples) if speed_samples else None,
+                            "speed_avg": average_speed or None,
                             "eta": eta,
                             "filename": "Downloading MEGA folder contents…",
-                            "downloaded_bytes": current_bytes,
+                            "downloaded_bytes": transferred,
                             "total_bytes": total_bytes,
                             "file_count": total_files,
                         })
@@ -241,8 +251,11 @@ def download_media(
                     "speed": None,
                     "eta": None,
                     "filename": "Downloading MEGA folder contents…",
-                    "downloaded_bytes": initial_bytes,
+                    "downloaded_bytes": 0,
                     "total_bytes": total_bytes,
+                    "speed_min": None,
+                    "speed_max": None,
+                    "speed_avg": None,
                     "file_count": total_files,
                 })
                 monitor.start()
