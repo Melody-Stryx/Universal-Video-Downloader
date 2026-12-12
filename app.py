@@ -5,31 +5,6 @@ import logging
 import sys
 from pathlib import Path
 
-from platformdirs import user_downloads_dir
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont
-from PySide6.QtWidgets import (
-    QApplication,
-    QComboBox,
-    QFileDialog,
-    QFrame,
-    QHBoxLayout,
-    QLabel,
-    QLineEdit,
-    QMainWindow,
-    QMessageBox,
-    QPushButton,
-    QProgressBar,
-    QSizePolicy,
-    QTextEdit,
-    QVBoxLayout,
-    QWidget,
-)
-
-from downloader import FORMAT_CHOICES, MEGA_FORMAT_LABEL, MEGA_FOLDER_FORMAT_LABEL, format_size, is_itv_url
-from worker import DownloadWorker, InspectWorker
-
-
 # Keep diagnostics beside the extracted project so they are easy to find.
 # In a PyInstaller build, the executable lives in the project's dist folder.
 if getattr(sys, "frozen", False):
@@ -60,6 +35,31 @@ def _handle_unhandled_exception(exc_type, exc_value, exc_traceback) -> None:
 
 
 sys.excepthook = _handle_unhandled_exception
+
+
+from platformdirs import user_downloads_dir
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QFont
+from PySide6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QFileDialog,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMainWindow,
+    QMessageBox,
+    QPushButton,
+    QProgressBar,
+    QSizePolicy,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
+
+from downloader import FORMAT_CHOICES, MEGA_FORMAT_LABEL, MEGA_FOLDER_FORMAT_LABEL, format_size, is_itv_url
+from worker import DownloadWorker, InspectWorker
 
 
 APP_STYLE = """
