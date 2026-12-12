@@ -41,8 +41,9 @@ dist\UniversalVideoDownloader.exe
 ```
 
 If the app fails to start or a download crashes, run `dist\Run-Debug.bat`.
-It keeps the diagnostic console open and captures output in `log\crash.log`
-beside the project folder. Send that file when reporting a failure.
+It keeps the diagnostic console open. Python tracebacks are written to
+`log\crash.log`; startup console output is captured separately in
+`log\debug-console.log`, both beside the project folder.
 
 The executable bundles the Python runtime and application dependencies. It does not require Python to be installed on the target PC.
 
