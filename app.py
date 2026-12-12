@@ -312,7 +312,7 @@ class MainWindow(QMainWindow):
                 downloaded_bytes = data.get("downloaded_bytes")
                 size_text = ""
                 if total_bytes:
-                    size_text = f" · {format_size(downloaded_bytes or 0)} / {format_size(total_bytes)}"
+                    size_text = f" · {format_size(downloaded_bytes) if downloaded_bytes else '0 B'} / {format_size(total_bytes)}"
                 self.status_label.setText(
                     f"Downloading MEGA folder {data.get('percent', 0)}%{size_text}"
                     + (f" · {detail_text}" if detail_text else "")
