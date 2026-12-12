@@ -73,6 +73,8 @@ def _base_options() -> dict[str, Any]:
         "socket_timeout": 20,
         "retries": 3,
         "fragment_retries": 3,
+        # Fetch independent HLS/DASH fragments in parallel instead of serially.
+        "concurrent_fragment_downloads": 8,
     }
 
 
