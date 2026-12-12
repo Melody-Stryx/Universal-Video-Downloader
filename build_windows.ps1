@@ -59,7 +59,7 @@ cd /d "%~dp0"
 if not exist "..\log" mkdir "..\log"
 echo Starting Universal Video Downloader diagnostic build...
 echo Console output: %CD%\..\log\debug-console.log
-"UniversalVideoDownloader-Debug.exe" 1>>"..\log\debug-console.log" 2>>&1
+"UniversalVideoDownloader-Debug.exe" >>"..\log\debug-console.log" 2>&1
 set "APP_EXIT=%ERRORLEVEL%"
 echo.
 echo Application exited with code %APP_EXIT%.
