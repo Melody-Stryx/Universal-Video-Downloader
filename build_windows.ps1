@@ -7,11 +7,16 @@ python -m pip install --upgrade pyinstaller
 python -m PyInstaller `
     --noconfirm `
     --clean `
+    --onefile `
     --windowed `
     --name "UniversalVideoDownloader" `
     --collect-all yt_dlp `
     --collect-all imageio_ffmpeg `
-    --collect-all PySide6 `
     app.py
 
-Write-Host "Build complete: dist\UniversalVideoDownloader\UniversalVideoDownloader.exe"
+if ($LASTEXITCODE -ne 0) {
+    throw "PyInstaller build failed with exit code $LASTEXITCODE"
+}
+
+Write-Host ""
+Write-Host "Build complete: dist\UniversalVideoDownloader.exe"
