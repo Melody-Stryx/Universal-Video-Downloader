@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from downloader import FORMAT_CHOICES, format_size, is_itv_url
+from downloader import FORMAT_CHOICES, MEGA_FORMAT_LABEL, format_size, is_itv_url
 from worker import DownloadWorker, InspectWorker
 
 
@@ -188,6 +188,11 @@ class MainWindow(QMainWindow):
 
     def _inspection_succeeded(self, info: dict) -> None:
         self.media_info = info
+        self.format_combo.clear()
+        if info.get("extractor") == "MEGA":
+            self.format_combo.addItem(MEGA_FORMAT_LABEL)
+        else:
+            self.format_combo.addItems(list(FORMAT_CHOICES))
         self.media_title.setText(info["title"])
         uploader = f" · {info['uploader']}" if info.get("uploader") else ""
         self.media_meta.setText(f"{info['extractor']}{uploader} · {info['duration_text']} · {len(info['formats'])} formats detected")
