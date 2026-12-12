@@ -10,6 +10,7 @@ from mega_client import MegaClient
 
 
 MEGA_FORMAT_LABEL = "Original file (MEGA)"
+MEGA_FOLDER_FORMAT_LABEL = "Original files (MEGA folder)"
 
 
 FORMAT_CHOICES = {
@@ -28,6 +29,15 @@ def is_mega_url(url: str) -> bool:
     except ValueError:
         return False
     return host in {"mega.nz", "www.mega.nz", "mega.co.nz", "www.mega.co.nz"}
+
+
+def is_mega_folder_url(url: str) -> bool:
+    """Return whether a public MEGA URL points to a folder."""
+    try:
+        parsed = urlparse(url.strip())
+    except ValueError:
+        return False
+    return parsed.path.rstrip("/").lower().startswith("/folder/") or parsed.fragment.startswith(("F!", "!F!"))
 
 
 def is_itv_url(url: str) -> bool:
@@ -82,6 +92,24 @@ def inspect_media(url: str) -> dict[str, Any]:
     url = validate_url(url)
     if is_mega_url(url):
         with MegaClient() as client:
+            if is_mega_folder_url(url):
+                folder = client.get_folder_info(url)
+                nodes = list(folder.nodes)
+                files = [node for node in nodes if node.is_file]
+                video_exts = {".3g2", ".3gp", ".asf", ".avi", ".flv", ".m2ts", ".m4v", ".mkv", ".mov", ".mp4", ".mpeg", ".mpg", ".mts", ".mxf", ".ogv", ".ts", ".vob", ".webm", ".wmv"}
+                videos = [node for node in files if Path(node.name or "").suffix.lower() in video_exts]
+                return {
+                    "title": getattr(folder, "name", None) or "MEGA folder",
+                    "extractor": "MEGA_FOLDER",
+                    "uploader": "",
+                    "duration": None,
+                    "duration_text": "Folder",
+                    "webpage_url": url,
+                    "formats": [],
+                    "file_count": len(files),
+                    "video_count": len(videos),
+                    "is_live": False,
+                }
             info = client.get_file_info(url)
         return {
             "title": info.name or "MEGA file",
@@ -155,6 +183,16 @@ def download_media(
     output_dir.mkdir(parents=True, exist_ok=True)
 
     if is_mega_url(url):
+        if is_mega_folder_url(url):
+            if format_label != MEGA_FOLDER_FORMAT_LABEL:
+                raise ValueError("MEGA folders are downloaded in their original file formats.")
+            progress_callback({"status": "downloading", "percent": 0, "speed": None, "eta": None, "filename": "Downloading MEGA folder contents…"})
+            with MegaClient() as client:
+                results = client.download_folder(url, str(output_dir))
+            paths = [str(item.path) for item in results]
+            progress_callback({"status": "processing", "percent": 100, "filename": f"{len(paths)} files saved"})
+            return f"{len(paths)} files saved to: {output_dir}"
+
         if format_label != MEGA_FORMAT_LABEL:
             raise ValueError("MEGA links are saved in their original file format.")
 
